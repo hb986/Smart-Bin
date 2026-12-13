@@ -269,6 +269,7 @@ private fun QuranScreen(onBack:()->Unit) {
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var savedSurah by remember { mutableIntStateOf(prefs.getInt("last_surah",1)) }
     var savedAyah by remember { mutableIntStateOf(prefs.getInt("last_ayah",1)) }
+    var searchQuery by remember { mutableStateOf("") }
     DisposableEffect(Unit){onDispose{player?.release();player=null}}
     LaunchedEffect(Unit) {
         try {
@@ -298,8 +299,11 @@ private fun QuranScreen(onBack:()->Unit) {
         if(selected==null) {
             if(loading) Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){CircularProgressIndicator(color=Gold)}
             else if(error.isNotEmpty()) Text(error,color=Color(0xFFFF9B9B))
-            else LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp)) {
-                items(surahs){s->Card(Modifier.fillMaxWidth().clickable{selected=s},colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(s.number.toString(),color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.width(14.dp));Column(Modifier.weight(1f)){Text(s.name,color=Ivory,fontWeight=FontWeight.Bold,fontSize=18.sp);Text(s.english+" • "+s.ayahs+" آية",color=Soft,fontSize=11.sp)};Icon(Icons.Rounded.ChevronLeft,null,tint=Gold)}}}
+            else {
+                OutlinedTextField(value=searchQuery,onValueChange={searchQuery=it},modifier=Modifier.fillMaxWidth().padding(bottom=10.dp),singleLine=true,placeholder={Text("ابحث باسم السورة أو رقمها",color=Soft)},leadingIcon={Icon(Icons.Rounded.Search,null,tint=Gold)},colors=OutlinedTextFieldDefaults.colors(focusedTextColor=Ivory,unfocusedTextColor=Ivory,focusedBorderColor=Gold,unfocusedBorderColor=Soft))
+                LazyColumn(verticalArrangement=Arrangement.spacedBy(7.dp)) {
+                items(surahs.filter { it.name.contains(searchQuery,true) || it.english.contains(searchQuery,true) || it.number.toString()==searchQuery.trim() }){s->Card(Modifier.fillMaxWidth().clickable{selected=s},colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(14.dp)){Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){Text(s.number.toString(),color=Gold,fontWeight=FontWeight.Bold);Spacer(Modifier.width(14.dp));Column(Modifier.weight(1f)){Text(s.name,color=Ivory,fontWeight=FontWeight.Bold,fontSize=18.sp);Text(s.english+" • "+s.ayahs+" آية",color=Soft,fontSize=11.sp)};Icon(Icons.Rounded.ChevronLeft,null,tint=Gold)}}}
+            }
             }
         } else {
             Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
@@ -551,7 +555,10 @@ private fun StageLessonScreen(stage:JourneyStage,done:Boolean,onBack:()->Unit,on
     var player by remember{mutableStateOf<MediaPlayer?>(null)}
     DisposableEffect(Unit){onDispose{try{player?.release()}catch(_:Exception){}}}
     LaunchedEffect(stage.id) {
-        try { verse=getJson("surah/"+stage.surah+"/"+stage.ayah).getJSONObject("data").getString("text") }
+        try {
+            val ayahs=getJson("surah/"+stage.surah+"/quran-uthmani").getJSONObject("data").getJSONArray("ayahs")
+            verse=ayahs.getJSONObject(stage.ayah-1).getString("text")
+        }
         catch(e:Exception){verse="تعذر تحميل الآية. تحقق من الإنترنت."}
         loading=false
     }

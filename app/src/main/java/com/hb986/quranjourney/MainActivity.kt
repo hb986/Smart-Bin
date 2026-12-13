@@ -98,7 +98,7 @@ private fun QuranJourneyApp() {
                     page=="stageMap" -> StageMapScreen(completedStages,{page="home"},{selectedStage=it;page="lesson"})
                     page=="lesson" -> StageLessonScreen(selectedStage,completedStages.contains(selectedStage.id),{page="stageMap"},{page="tasmee"},{completedStages=completedStages+selectedStage.id;prefs.edit().putStringSet("completed_stages",completedStages.map{it.toString()}.toSet()).apply();page="stageMap"})
                     mode=="child" -> ChildHome(dailyGoal,completed,completedStages.size,{dailyGoal=it},{completed=(completed+1).coerceAtMost(dailyGoal)},{mode="adult"},{page="quran"},{page="stageMap"})
-                    else -> AdultHome({mode="child"},{page="quran"},{page="tasmee"},{page="stageMap"})
+                    else -> AdultHome(completedStages.size,{mode="child"},{page="quran"},{page="tasmee"},{page="stageMap"})
                 }
             }
         }
@@ -161,27 +161,100 @@ private fun ChildHome(goal:Int,completed:Int,stageCount:Int,onGoal:(Int)->Unit,o
 }
 
 @Composable
-private fun AdultHome(onChild:()->Unit,onQuran:()->Unit,onTasmee:()->Unit,onStages:()->Unit) {
-    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(20.dp)) {
+private fun AdultHome(stageCount:Int,onChild:()->Unit,onQuran:()->Unit,onTasmee:()->Unit,onStages:()->Unit) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF071A17)).verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=16.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Column { Text("رحلة القرآن",color=Gold,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("السلام عليكم 🌙",color=Ivory,fontSize=26.sp,fontWeight=FontWeight.Bold);Text("اجعل لك وردًا لا ينقطع",color=Soft,fontSize=13.sp) }
-            IconButton(onClick=onChild){Icon(Icons.Rounded.ChildCare,null,tint=Gold)}
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).background(Color(0xFF173B35),CircleShape),contentAlignment=Alignment.Center) {
+                    Icon(Icons.Rounded.MenuBook,null,tint=Color(0xFFE2C47A),modifier=Modifier.size(25.dp))
+                }
+                Spacer(Modifier.width(11.dp))
+                Column {
+                    Text("رِحلة القرآن",color=Color(0xFFE2C47A),fontSize=19.sp,fontWeight=FontWeight.Bold)
+                    Text("رفيقك في التلاوة والحفظ",color=Color(0xFF9BAFA6),fontSize=11.sp)
+                }
+            }
+            IconButton(onClick=onChild){Icon(Icons.Rounded.ChildCare,null,tint=Color(0xFFE2C47A))}
         }
-        Spacer(Modifier.height(22.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(22.dp)){
-            Column(Modifier.padding(20.dp)){Text("ابدأ وردك اليوم",color=Ivory,fontSize=20.sp,fontWeight=FontWeight.Bold);Text("اقرأ، استمع، ثم تابع حفظك ومراجعتك.",color=Soft,fontSize=13.sp);Button(onClick=onQuran,modifier=Modifier.fillMaxWidth().padding(top=12.dp)){Icon(Icons.Rounded.MenuBook,null);Spacer(Modifier.width(8.dp));Text("فتح المصحف")}}
+        Spacer(Modifier.height(24.dp))
+        Text("السلام عليك 🌿",color=Color(0xFFF4F0E5),fontSize=27.sp,fontWeight=FontWeight.Bold)
+        Text("اجعل القرآن نور يومك، ولو بآية.",color=Color(0xFF9BAFA6),fontSize=14.sp)
+        Spacer(Modifier.height(20.dp))
+        Card(Modifier.fillMaxWidth(),colors=CardDefaults.cardColors(containerColor=Color(0xFF153B32)),shape=RoundedCornerShape(26.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp)) {
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                    Column {
+                        Text("وِردك اليومي",color=Color(0xFFE2C47A),fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                        Text("ابدأ من حيث وصلت",color=Color.White,fontSize=22.sp,fontWeight=FontWeight.Bold)
+                    }
+                    Box(Modifier.size(52.dp).background(Color(0xFF285447),CircleShape),contentAlignment=Alignment.Center) {
+                        Icon(Icons.Rounded.AutoStories,null,tint=Color(0xFFE2C47A),modifier=Modifier.size(29.dp))
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Text("افتح المصحف وتابع آخر موضع وصلت إليه.",color=Color(0xFFC0D0C8),fontSize=13.sp)
+                Spacer(Modifier.height(14.dp))
+                Button(onClick=onQuran,modifier=Modifier.fillMaxWidth().height(52.dp),shape=RoundedCornerShape(15.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE2C47A),contentColor=Color(0xFF14251F))) {
+                    Icon(Icons.Rounded.MenuBook,null);Spacer(Modifier.width(9.dp));Text("متابعة القراءة",fontWeight=FontWeight.Bold)
+                }
+            }
         }
-        Spacer(Modifier.height(20.dp));SectionTitle("أدوات رحلتك",Ivory)
-        Card(Modifier.fillMaxWidth().clickable{onStages()},colors=CardDefaults.cardColors(containerColor=Color(0xFF173B35)),shape=RoundedCornerShape(18.dp)){Row(Modifier.padding(17.dp),verticalAlignment=Alignment.CenterVertically){Text("🗺️",fontSize=28.sp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text("مسار الحفظ بالمراحل",color=Ivory,fontWeight=FontWeight.Bold);Text("اختر آية، احفظها، ثم سمّعها",color=Soft,fontSize=11.sp)}}}
-        ToolCard(Icons.Rounded.MenuBook,"المصحف الشريف","قراءة نص القرآن بالرسم العثماني")
-        ToolCard(Icons.Rounded.Headphones,"التلاوة","استمع لتلاوة سورة كاملة")
-        Card(Modifier.fillMaxWidth().clickable{onTasmee()},colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(16.dp)){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.Mic,null,tint=Gold,modifier=Modifier.size(27.dp));Spacer(Modifier.width(13.dp));Column{Text("التسميع الصوتي",color=Ivory,fontWeight=FontWeight.SemiBold);Text("اقرأ السورة وقارن النص المنطوق بالمصحف",color=Soft,fontSize=11.sp)}}}
-        ToolCard(Icons.Rounded.Replay,"المراجعة","راجع ما قرأته بنفسك")
-        ToolCard(Icons.Rounded.Insights,"متابعة التقدم","سجل القراءة على هذا الجهاز")
-        Spacer(Modifier.height(12.dp));Text("التسميع يقارن النص المنطوق تقريبيًا، ولا يقيّم أحكام التجويد.",color=Soft,fontSize=11.sp)
+        Spacer(Modifier.height(20.dp))
+        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            Card(Modifier.weight(1f).clickable{onStages()},colors=CardDefaults.cardColors(containerColor=Color(0xFF102B26)),shape=RoundedCornerShape(19.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Icon(Icons.Rounded.Timeline,null,tint=Color(0xFFE2C47A),modifier=Modifier.size(25.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("مسار الحفظ",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                    Text("$stageCount مرحلة مكتملة",color=Color(0xFF9BAFA6),fontSize=11.sp)
+                }
+            }
+            Card(Modifier.weight(1f).clickable{onTasmee()},colors=CardDefaults.cardColors(containerColor=Color(0xFF102B26)),shape=RoundedCornerShape(19.dp)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    Icon(Icons.Rounded.Mic,null,tint=Color(0xFFE2C47A),modifier=Modifier.size(25.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text("التسميع",color=Color.White,fontWeight=FontWeight.Bold,fontSize=14.sp)
+                    Text("اختبر حفظك بصوتك",color=Color(0xFF9BAFA6),fontSize=11.sp)
+                }
+            }
+        }
+        Spacer(Modifier.height(23.dp))
+        Text("مساحتك مع القرآن",color=Color(0xFFF4F0E5),fontSize=18.sp,fontWeight=FontWeight.Bold)
+        Text("كل ما تحتاجه في مكان واحد",color=Color(0xFF9BAFA6),fontSize=12.sp)
+        Spacer(Modifier.height(12.dp))
+        HomeActionRow(Icons.Rounded.MenuBook,"المصحف الشريف","تصفح السور والآيات بالرسم العثماني",onQuran)
+        HomeActionRow(Icons.Rounded.Headphones,"استمع للتلاوة","استمع إلى تلاوة السورة من داخل المصحف",onQuran)
+        HomeActionRow(Icons.Rounded.Mic,"ابدأ جلسة تسميع","اقرأ بصوتك وشاهد مقارنة نصية تقريبية",onTasmee)
+        HomeActionRow(Icons.Rounded.Timeline,"خطة الحفظ والمراحل","تابع تقدمك وافتح المرحلة التالية",onStages)
+        Spacer(Modifier.height(16.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF102B26)),shape=RoundedCornerShape(17.dp)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Lightbulb,null,tint=Color(0xFFE2C47A))
+                Spacer(Modifier.width(10.dp))
+                Text("القليل الدائم خير من الكثير المنقطع. اجعل لك وقتًا ثابتًا مع كتاب الله.",color=Color(0xFFC0D0C8),fontSize=12.sp,lineHeight=19.sp)
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text("تنبيه: نتيجة التسميع آلية تقريبية ولا تُعد تصحيحًا للتجويد أو المخارج.",color=Color(0xFF84988F),fontSize=10.sp)
     }
 }
 
+@Composable
+private fun HomeActionRow(icon:androidx.compose.ui.graphics.vector.ImageVector,title:String,subtitle:String,onClick:()->Unit) {
+    Card(Modifier.fillMaxWidth().padding(bottom=9.dp).clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Color(0xFF102B26)),shape=RoundedCornerShape(17.dp)) {
+        Row(Modifier.fillMaxWidth().padding(15.dp),verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.size(43.dp).background(Color(0xFF1A4037),CircleShape),contentAlignment=Alignment.Center) {
+                Icon(icon,null,tint=Color(0xFFE2C47A),modifier=Modifier.size(22.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title,color=Color(0xFFF4F0E5),fontWeight=FontWeight.SemiBold,fontSize=14.sp)
+                Text(subtitle,color=Color(0xFF9BAFA6),fontSize=11.sp)
+            }
+            Icon(Icons.Rounded.ChevronLeft,null,tint=Color(0xFFE2C47A))
+        }
+    }
+}
 @Composable
 private fun QuranScreen(onBack:()->Unit) {
     val context= LocalContext.current

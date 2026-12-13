@@ -428,3 +428,103 @@ private fun RecitationScreen(onBack:()->Unit,initialSurah:Int?=null,initialAyah:
         Text("الخصوصية: خدمة التعرف على الكلام في جهازك قد تعالج الصوت عبر الإنترنت وفق إعداداتها.",color=Soft,fontSize=11.sp)
     }
 }
+
+
+@Composable
+private fun StageMapScreen(completed:Set<Int>,onBack:()->Unit,onSelect:(JourneyStage)->Unit) {
+    Column(Modifier.fillMaxSize().background(Color(0xFFEAF7F8)).verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFF23566B))}
+            Column(Modifier.weight(1f)){Text("طريق الحفظ",color=Color(0xFF17415A),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("كل محطة آية جديدة… وكل نجمة إنجاز",color=Color(0xFF64818D),fontSize=12.sp)}
+            Text("⭐ "+completed.size,color=Color(0xFF9A6B17),fontWeight=FontWeight.Bold)
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1E7180)),shape=RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                Text("رحلتك نحو الحفظ 🌈",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
+                Text("ابدأ من أول محطة. استمع للآية، احفظها، ثم سمّعها لفتح المحطة التالية.",color=Color.White.copy(alpha=.9f),fontSize=13.sp)
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(progress={completed.size.toFloat()/JourneyStages.size},modifier=Modifier.fillMaxWidth().height(9.dp),color=Color(0xFFFFD166),trackColor=Color.White.copy(alpha=.25f))
+                Text(completed.size.toString()+" / "+JourneyStages.size+" مرحلة",color=Color.White,fontSize=12.sp)
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        JourneyStages.forEachIndexed { index, stage ->
+            val unlocked = index==0 || completed.contains(JourneyStages[index-1].id)
+            val done = completed.contains(stage.id)
+            Row(Modifier.fillMaxWidth().padding(vertical=5.dp).padding(start=if(index%2==0) 8.dp else 68.dp,end=if(index%2==0) 68.dp else 8.dp),verticalAlignment=Alignment.CenterVertically) {
+                Card(Modifier.size(72.dp).clickable(enabled=unlocked){onSelect(stage)},colors=CardDefaults.cardColors(containerColor=if(done) Color(0xFFFFD166) else if(unlocked) stage.color else Color(0xFFCFD9DC)),shape=CircleShape) {
+                    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(done) "⭐" else if(unlocked) stage.emoji else "🔒",fontSize=27.sp)}
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("المرحلة "+stage.id+": "+stage.title,color=Color(0xFF17415A),fontWeight=FontWeight.Bold)
+                    Text(stage.subtitle,color=Color(0xFF64818D),fontSize=11.sp)
+                    Text(if(done) "مكتملة" else if(unlocked) "اضغط للبدء" else "أكمل المرحلة السابقة أولًا",color=if(done) Color(0xFF27845D) else Color(0xFF78909A),fontSize=10.sp)
+                }
+            }
+            if(index<JourneyStages.lastIndex) Box(Modifier.padding(start=if(index%2==0) 40.dp else 100.dp).width(4.dp).height(17.dp).background(Color(0xFFB4D6D7),RoundedCornerShape(4.dp)))
+        }
+        Spacer(Modifier.height(12.dp))
+        Text("المراحل الحالية تبدأ بالفاتحة ثم الإخلاص والفلق. يمكن إضافة بقية السور ومراحل أكثر لاحقًا.",color=Color(0xFF64818D),fontSize=11.sp)
+    }
+}
+
+@Composable
+private fun StageLessonScreen(stage:JourneyStage,done:Boolean,onBack:()->Unit,onRecite:()->Unit,onComplete:()->Unit) {
+    val scope=rememberCoroutineScope()
+    var verse by remember(stage.id){mutableStateOf("جاري تحميل الآية…")}
+    var status by remember(stage.id){mutableStateOf("")}
+    var loading by remember(stage.id){mutableStateOf(true)}
+    var player by remember{mutableStateOf<MediaPlayer?>(null)}
+    DisposableEffect(Unit){onDispose{try{player?.release()}catch(_:Exception){}}}
+    LaunchedEffect(stage.id) {
+        try { verse=getJson("surah/"+stage.surah+"/"+stage.ayah).getJSONObject("data").getString("text") }
+        catch(e:Exception){verse="تعذر تحميل الآية. تحقق من الإنترنت."}
+        loading=false
+    }
+    Column(Modifier.fillMaxSize().background(Color(0xFFEAF7F8)).verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFF23566B))}
+            Text("محطة "+stage.id,color=Color(0xFF17415A),fontSize=22.sp,fontWeight=FontWeight.Bold)
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(24.dp)) {
+            Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(stage.emoji,fontSize=42.sp)
+                Text(stage.title,color=Color(0xFF17415A),fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
+                Text(stage.subtitle,color=Color(0xFF64818D),fontSize=12.sp)
+                Spacer(Modifier.height(20.dp))
+                if(loading) CircularProgressIndicator(color=Color(0xFF1E7180))
+                else Text(verse,color=Color(0xFF173B35),fontSize=27.sp,lineHeight=49.sp,textAlign=TextAlign.Center)
+                Spacer(Modifier.height(14.dp))
+                Text("١. استمع للآية وكررها بهدوء\n٢. حاول حفظها دون النظر\n٣. اضغط التسميع واقرأها بصوتك",color=Color(0xFF58727B),fontSize=13.sp,lineHeight=24.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(onClick={
+            scope.launch {
+                try {
+                    status="جاري تجهيز التلاوة…"
+                    val all=getJson("surah/"+stage.surah).getJSONObject("data").getJSONArray("ayahs")
+                    val globalNumber=all.getJSONObject(stage.ayah-1).getInt("number")
+                    val audio=getJson("ayah/"+globalNumber+"/ar.alafasy").getJSONObject("data").getString("audio")
+                    player?.release()
+                    player=MediaPlayer().apply {
+                        setDataSource(audio)
+                        setOnPreparedListener{it.start();status="استمع للآية وكررها."}
+                        setOnErrorListener{_,_,_->status="تعذر تشغيل الصوت. حاول مرة أخرى.";true}
+                        prepareAsync()
+                    }
+                } catch(e:Exception){status="تعذر تحميل التلاوة. تحقق من الإنترنت."}
+            }
+        },enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF1E7180))) {
+            Icon(Icons.Rounded.Headphones,null);Spacer(Modifier.width(8.dp));Text("استمع للآية")
+        }
+        Button(onClick=onRecite,enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))) {
+            Icon(Icons.Rounded.Mic,null);Spacer(Modifier.width(8.dp));Text("سمّع الآية")
+        }
+        if(done) Text("⭐ أحسنت! أنهيت هذه المرحلة.",color=Color(0xFF27845D),fontWeight=FontWeight.Bold,modifier=Modifier.padding(10.dp))
+        if(status.isNotBlank()) Text(status,color=Color(0xFF64818D),fontSize=12.sp,modifier=Modifier.padding(8.dp))
+        OutlinedButton(onClick=onComplete,modifier=Modifier.fillMaxWidth(),enabled=!done){Text("أنهيت حفظ الآية وافتح المرحلة التالية")}
+        Text("تأكد من مراجعة الآية من المصحف؛ إكمال المرحلة يعتمد على تأكيدك الشخصي وليس اختبارًا شرعيًا آليًا.",color=Color(0xFF64818D),fontSize=11.sp)
+    }
+}

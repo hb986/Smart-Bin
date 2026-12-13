@@ -164,6 +164,7 @@ private fun AdultHome(onChild:()->Unit,onQuran:()->Unit) {
 private fun QuranScreen(onBack:()->Unit) {
     val context= LocalContext.current
     val prefs=context.getSharedPreferences("quran_journey",Context.MODE_PRIVATE)
+    val scope = rememberCoroutineScope()
     var surahs by remember { mutableStateOf<List<Surah>>(emptyList()) }
     var verses by remember { mutableStateOf<List<Ayah>>(emptyList()) }
     var selected by remember { mutableStateOf<Surah?>(null) }
@@ -214,7 +215,6 @@ private fun QuranScreen(onBack:()->Unit) {
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Button(onClick={
                     val s=selected!!
-                    val scope = rememberCoroutineScope()
                     scope.launch {
                         try {
                             player?.release()

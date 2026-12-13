@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SmartBin"
+rootProject.name = "QuranJourney"
 include(":app")

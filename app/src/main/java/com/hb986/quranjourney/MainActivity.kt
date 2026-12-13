@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -213,11 +214,28 @@ private fun QuranScreen(onBack:()->Unit) {
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                 Button(onClick={
                     val s=selected!!
-                    try {
-                        player?.release()
-                        val audio=getJson("surah/${s.number}/ar.alafasy").getJSONObject("data").getString("audio")
-                        player=MediaPlayer().apply{setDataSource(audio);setOnPreparedListener{it.start();playing=true};setOnCompletionListener{playing=false};prepareAsync()}
-                    } catch(e:Exception){error="تعذر تشغيل التلاوة. تحقق من الإنترنت."}
+                    val scope = rememberCoroutineScope()
+                    scope.launch {
+                        try {
+                            player?.release()
+                            playing = false
+                            val audio = getJson("surah/${s.number}/ar.alafasy")
+                                .getJSONObject("data").getString("audio")
+                            player = MediaPlayer().apply {
+                                setDataSource(audio)
+                                setOnPreparedListener { it.start(); playing = true }
+                                setOnCompletionListener { playing = false }
+                                setOnErrorListener { _, _, _ ->
+                                    playing = false
+                                    error = "تعذر تشغيل التلاوة. حاول مرة أخرى."
+                                    true
+                                }
+                                prepareAsync()
+                            }
+                        } catch(e:Exception) {
+                            error = "تعذر تشغيل التلاوة. تحقق من الإنترنت."
+                        }
+                    }
                 },colors=ButtonDefaults.buttonColors(containerColor=Gold)){Icon(Icons.Rounded.PlayArrow,null);Text("استمع للسورة",color=Night)}
                 OutlinedButton(onClick={player?.let{if(it.isPlaying){it.pause();playing=false}else{it.start();playing=true}}},enabled=player!=null){Text(if(playing)"إيقاف مؤقت" else "استكمال")}
             }

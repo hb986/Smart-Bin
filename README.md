@@ -1,20 +1,28 @@
 # رحلة القرآن | Quran Journey
 
-Android app prototype for Arabic Quran reading and memorization journeys.
+Android Quran reading and memorization journey app built with Kotlin and Jetpack Compose.
 
-## Working in this build
-- Child/adult mode selection.
-- Surah index (114 chapters) loaded from AlQuran Cloud.
-- Uthmani Quran text loaded by surah from the public AlQuran Cloud API.
-- Full-surah Alafasy audio playback with pause/resume.
-- Save last opened surah and a manually bookmarked ayah on device.
-- Daily goal counter and child progress UI.
+## Current prototype features
+- Child and adult entry modes.
+- Child-friendly, colorful memorization path inspired by level-based puzzle games.
+- 15 starter stages: individual verses from Al-Fatiha, Al-Ikhlas, and Al-Falaq.
+- Each stage loads its verse, can play its recitation, and opens single-verse speech practice.
+- Sequential stage unlocking and local progress persistence on the device.
+- Quran index with all 114 surahs and Uthmani text loaded from AlQuran Cloud.
+- Full-surah Alafasy audio playback in the Mushaf.
+- Arabic speech recognition through the Android speech recognition service, with approximate text similarity comparison.
+- Microphone permission requested at runtime.
+
+## Important limitations
+- Speech recognition accuracy depends on the device/service and network. Similarity is an approximate text comparison, not a certified Quran recitation assessment.
+- Tajweed, articulation points, and pronunciation rules are not automatically graded.
+- Stage completion is currently confirmed by the learner; it is not automatically awarded from the speech score.
+- Current stage path is a starter sample, not the complete Quran memorization curriculum.
+- Tafsir, cloud accounts/sync, parent approval, and rewards are not implemented.
+- Quran text/audio are fetched online; this prototype does not include an offline Mushaf.
 
 ## Data source
-Quran text and chapter audio are fetched at runtime from AlQuran Cloud. Internet access is required. Review the API provider's terms and verify the text/audio edition before production release. The app does not bundle an offline Mushaf in this version.
-
-## Not implemented yet
-AI recitation grading/tajweed, speech recognition, tafsir content, cloud accounts/sync, parent approval, and redeemable rewards are not implemented. UI labels must not be interpreted as those services being available.
+Quran text and recitation audio are fetched at runtime from AlQuran Cloud. Internet access is required. Verify provider terms and Quran edition before production release.
 
 ## Build
-GitHub Actions workflow: Actions -> Build Quran Journey Android APK.
+GitHub Actions -> Build Quran Journey Android APK.

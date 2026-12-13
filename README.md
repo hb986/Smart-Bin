@@ -1,25 +1,20 @@
 # رحلة القرآن | Quran Journey
 
-تطبيق Android عربي لمساعدة الأطفال والكبار على تنظيم رحلة حفظ القرآن الكريم.
+Android app prototype for Arabic Quran reading and memorization journeys.
 
-## الموجود في النسخة الأولية
-- اختيار وضع الطفل أو البالغ.
-- واجهة RTL عربية بتصميمين مختلفين.
-- لوحة تقدم وأهداف يومية.
-- خريطة مراحل تحفيزية للأطفال.
-- لوحة متابعة وخطة حفظ للكبار.
-- تنقل تفاعلي داخل الواجهة.
+## Working in this build
+- Child/adult mode selection.
+- Surah index (114 chapters) loaded from AlQuran Cloud.
+- Uthmani Quran text loaded by surah from the public AlQuran Cloud API.
+- Full-surah Alafasy audio playback with pause/resume.
+- Save last opened surah and a manually bookmarked ayah on device.
+- Daily goal counter and child progress UI.
 
-## ما لم يتم ربطه بعد
-هذه نسخة واجهات أولية قابلة للبناء، وليست محفظًا ذكيًا مكتملًا بعد. لم يتم بعد ربط:
-- نص المصحف بالرسم العثماني من مصدر موثوق ومراجع.
-- ملفات تلاوات القراء وحقوق استخدامها.
-- الاستماع الصوتي والتقييم الآلي للتلاوة والتجويد.
-- الحسابات والمزامنة وقاعدة البيانات.
-- موافقة ولي الأمر ونظام المكافآت الحقيقي.
+## Data source
+Quran text and chapter audio are fetched at runtime from AlQuran Cloud. Internet access is required. Review the API provider's terms and verify the text/audio edition before production release. The app does not bundle an offline Mushaf in this version.
 
-لا تُعرض آيات قرآنية تجريبية أو نصوص غير موثقة على أنها من المصحف. يلزم اعتماد مصدر قرآني موثوق ومراجعته قبل إطلاق ميزة المصحف.
+## Not implemented yet
+AI recitation grading/tajweed, speech recognition, tafsir content, cloud accounts/sync, parent approval, and redeemable rewards are not implemented. UI labels must not be interpreted as those services being available.
 
-## البناء
-يتطلب JDK 17 وAndroid SDK 35 وGradle 8.9 أو أحدث متوافق.
-يمكن تشغيل بناء APK تجريبي من GitHub Actions عبر تبويب Actions.
+## Build
+GitHub Actions workflow: Actions -> Build Quran Journey Android APK.

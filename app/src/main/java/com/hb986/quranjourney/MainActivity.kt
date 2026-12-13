@@ -1,10 +1,19 @@
 package com.hb986.quranjourney
 
 import android.media.MediaPlayer
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.speech.RecognitionListener
 import android.os.Bundle
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -77,8 +86,9 @@ private fun QuranJourneyApp() {
                 when {
                     mode.isEmpty() -> WelcomeScreen({mode="child"},{mode="adult"})
                     page=="quran" -> QuranScreen(onBack={page="home"})
-                    mode=="child" -> ChildHome(dailyGoal,completed,{dailyGoal=it},{completed=(completed+1).coerceAtMost(dailyGoal)},{mode="adult"},{page="quran"})
-                    else -> AdultHome({mode="child"},{page="quran"})
+                    page=="tasmee" -> RecitationScreen(onBack={page="home"})
+                    mode=="child" -> ChildHome(dailyGoal,completed,{dailyGoal=it},{completed=(completed+1).coerceAtMost(dailyGoal)},{mode="adult"},{page="quran"},{page="tasmee"})
+                    else -> AdultHome({mode="child"},{page="quran"},{page="tasmee"})
                 }
             }
         }
@@ -111,7 +121,7 @@ private fun ModeCard(title:String,subtitle:String,accent:Color,icon:androidx.com
 }
 
 @Composable
-private fun ChildHome(goal:Int,completed:Int,onGoal:(Int)->Unit,onComplete:()->Unit,onAdult:()->Unit,onQuran:()->Unit) {
+private fun ChildHome(goal:Int,completed:Int,onGoal:(Int)->Unit,onComplete:()->Unit,onAdult:()->Unit,onQuran:()->Unit,onTasmee:()->Unit) {
     Column(Modifier.fillMaxSize().background(Color(0xFFF0FAFF)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Column { Text("أهلًا يا بطل! ⭐",color=Color(0xFF17415A),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("جاهز نكمل رحلة القرآن؟",color=Color(0xFF557080)) }
@@ -136,12 +146,13 @@ private fun ChildHome(goal:Int,completed:Int,onGoal:(Int)->Unit,onComplete:()->U
         StageCard("🌱","بداية الرحلة","ابدأ بخطوات سهلة",ChildGreen,"مفتوحة")
         StageCard("🌈","قصار السور","تدرّب على الحفظ والمراجعة",ChildBlue,"قريبًا")
         StageCard("🏰","جزء عمّ","واصل التقدم بثبات",Color(0xFFE6B84A),"مقفولة")
+        Button(onClick=onTasmee,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))){Icon(Icons.Rounded.Mic,null);Spacer(Modifier.width(8.dp));Text("ابدأ التسميع الصوتي")}
         Text("الإنجاز اليومي في هذه النسخة يُحفظ أثناء الجلسة فقط.",color=Color(0xFF647987),fontSize=11.sp)
     }
 }
 
 @Composable
-private fun AdultHome(onChild:()->Unit,onQuran:()->Unit) {
+private fun AdultHome(onChild:()->Unit,onQuran:()->Unit,onTasmee:()->Unit) {
     Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(20.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Column { Text("رحلة القرآن",color=Gold,fontSize=13.sp,fontWeight=FontWeight.Bold);Text("السلام عليكم 🌙",color=Ivory,fontSize=26.sp,fontWeight=FontWeight.Bold);Text("اجعل لك وردًا لا ينقطع",color=Soft,fontSize=13.sp) }
@@ -154,9 +165,10 @@ private fun AdultHome(onChild:()->Unit,onQuran:()->Unit) {
         Spacer(Modifier.height(20.dp));SectionTitle("أدوات رحلتك",Ivory)
         ToolCard(Icons.Rounded.MenuBook,"المصحف الشريف","قراءة نص القرآن بالرسم العثماني")
         ToolCard(Icons.Rounded.Headphones,"التلاوة","استمع لتلاوة سورة كاملة")
+        Card(Modifier.fillMaxWidth().clickable{onTasmee()},colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(16.dp)){Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.Mic,null,tint=Gold,modifier=Modifier.size(27.dp));Spacer(Modifier.width(13.dp));Column{Text("التسميع الصوتي",color=Ivory,fontWeight=FontWeight.SemiBold);Text("اقرأ السورة وقارن النص المنطوق بالمصحف",color=Soft,fontSize=11.sp)}}}
         ToolCard(Icons.Rounded.Replay,"المراجعة","راجع ما قرأته بنفسك")
         ToolCard(Icons.Rounded.Insights,"متابعة التقدم","سجل القراءة على هذا الجهاز")
-        Spacer(Modifier.height(12.dp));Text("المحفظ الصوتي الذكي والتجويد والمزامنة السحابية غير مفعّلة في هذه النسخة.",color=Soft,fontSize=11.sp)
+        Spacer(Modifier.height(12.dp));Text("التسميع يقارن النص المنطوق تقريبيًا، ولا يقيّم أحكام التجويد.",color=Soft,fontSize=11.sp)
     }
 }
 
@@ -267,5 +279,141 @@ private fun QuranScreen(onBack:()->Unit) {
 @Composable private fun ToolCard(icon:androidx.compose.ui.graphics.vector.ImageVector,title:String,subtitle:String){
     Card(Modifier.fillMaxWidth().padding(bottom=9.dp),colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(16.dp)){
         Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Icon(icon,null,tint=Gold,modifier=Modifier.size(27.dp));Spacer(Modifier.width(13.dp));Column{Text(title,color=Ivory,fontWeight=FontWeight.SemiBold);Text(subtitle,color=Soft,fontSize=11.sp)}}
+    }
+}
+
+
+@Composable
+private fun RecitationScreen(onBack:()->Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var surahNumber by remember { mutableStateOf("1") }
+    var surahName by remember { mutableStateOf("") }
+    var expected by remember { mutableStateOf("") }
+    var transcript by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("اكتب رقم السورة وحمّل نصها قبل بدء التسميع.") }
+    var loading by remember { mutableStateOf(false) }
+    var listening by remember { mutableStateOf(false) }
+    var score by remember { mutableStateOf<Double?>(null) }
+    val recognizer = remember {
+        if (SpeechRecognizer.isRecognitionAvailable(context)) SpeechRecognizer.createSpeechRecognizer(context) else null
+    }
+    fun normalizeArabic(value:String):String = value
+        .replace(Regex("[\\u064B-\\u065F\\u0670]"), "")
+        .replace("ـ", "")
+        .replace(Regex("[إأآ]"), "ا")
+        .replace("ى", "ي")
+        .replace(Regex("[^\\u0621-\\u064A\\s]"), " ")
+        .trim().replace(Regex("\\s+"), " ")
+    fun similarity(a:String,b:String):Double {
+        val x=normalizeArabic(a).split(" ").filter{it.isNotBlank()}
+        val y=normalizeArabic(b).split(" ").filter{it.isNotBlank()}
+        if(x.isEmpty()) return 0.0
+        val prev=IntArray(y.size+1){it}
+        for(i in 1..x.size) {
+            var diagonal=prev[0]
+            prev[0]=i
+            for(j in 1..y.size) {
+                val old=prev[j]
+                prev[j]=minOf(prev[j]+1,prev[j-1]+1,diagonal+(if(x[i-1]==y[j-1]) 0 else 1))
+                diagonal=old
+            }
+        }
+        return (100.0*(maxOf(x.size,y.size)-prev[y.size]).coerceAtLeast(0)/maxOf(x.size,y.size)).coerceIn(0.0,100.0)
+    }
+    val permissionLauncher=rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if(granted) {
+            val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-EG")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
+            }
+            try { recognizer?.startListening(intent); listening=true; status="استمع إليك الآن… اقرأ بوضوح." }
+            catch(e:Exception){status="تعذر بدء التعرف على الصوت على هذا الجهاز."}
+        } else status="لازم تسمح باستخدام الميكروفون علشان تبدأ التسميع."
+    }
+    DisposableEffect(recognizer) {
+        if(recognizer!=null) recognizer.setRecognitionListener(object:RecognitionListener {
+            override fun onReadyForSpeech(params:android.os.Bundle?) { listening=true }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB:Float) {}
+            override fun onBufferReceived(buffer:ByteArray?) {}
+            override fun onEndOfSpeech() { listening=false; status="جاري تحليل القراءة…" }
+            override fun onError(errorCode:Int) {
+                listening=false
+                status=when(errorCode) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "لم أتعرف على الكلام. جرّب مرة أخرى."
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "خدمة التعرف على الصوت تحتاج اتصال إنترنت."
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "إذن الميكروفون غير متاح."
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "خدمة الصوت مشغولة؛ انتظر لحظة."
+                    else -> "حصلت مشكلة في التعرف على الصوت. حاول مرة أخرى."
+                }
+            }
+            override fun onResults(results:android.os.Bundle?) {
+                listening=false
+                val heard=results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                transcript=heard
+                score=if(expected.isNotBlank() && heard.isNotBlank()) similarity(expected,heard) else null
+                status=if(heard.isBlank()) "لم يتم التقاط قراءة؛ حاول مرة أخرى." else "انتهى التسميع. النتيجة تقريبية وليست حكمًا على التجويد."
+            }
+            override fun onPartialResults(partialResults:android.os.Bundle?) {}
+            override fun onEvent(eventType:Int,params:android.os.Bundle?) {}
+        })
+        onDispose { try { recognizer?.destroy() } catch(_:Exception){} }
+    }
+    Column(Modifier.fillMaxSize().background(Night).verticalScroll(rememberScrollState()).padding(18.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Gold)}
+            Text("التسميع الصوتي",color=Gold,fontSize=22.sp,fontWeight=FontWeight.Bold)
+        }
+        Text("اختر رقم السورة من 1 إلى 114، وحمّل نصها، ثم اقرأها بصوتك.",color=Soft,fontSize=13.sp)
+        Spacer(Modifier.height(14.dp))
+        OutlinedTextField(value=surahNumber,onValueChange={surahNumber=it.filter{ch->ch.isDigit()}.take(3)},label={Text("رقم السورة (1–114)")},singleLine=true,modifier=Modifier.fillMaxWidth())
+        Button(onClick={
+            val n=surahNumber.toIntOrNull()
+            if(n==null || n !in 1..114) status="اكتب رقم سورة صحيحًا من 1 إلى 114."
+            else {
+                loading=true; expected=""; transcript=""; score=null
+                scope.launch {
+                    try {
+                        val data=getJson("surah/$n/quran-uthmani").getJSONObject("data")
+                        surahName=data.getString("name)
+                        val ayahs=data.getJSONArray("ayahs")
+                        expected=(0 until ayahs.length()).joinToString(" "){ayahs.getJSONObject(it).getString("text")}
+                        status="تم تحميل $surahName. ابدأ القراءة عند الاستعداد."
+                    } catch(e:Exception){status="تعذر تحميل السورة. تحقق من الإنترنت."}
+                    loading=false
+                }
+            }
+        },enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Gold)) {
+            if(loading) CircularProgressIndicator(modifier=Modifier.size(18.dp),strokeWidth=2.dp,color=Night) else Icon(Icons.Rounded.Download,null,tint=Night)
+            Spacer(Modifier.width(8.dp));Text("تحميل نص السورة",color=Night)
+        }
+        if(surahName.isNotBlank() && expected.isNotBlank()) Text("السورة المحددة: $surahName",color=Ivory,fontWeight=FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Button(onClick={
+            if(expected.isBlank()) status="حمّل نص السورة أولًا."
+            else if(recognizer==null) status="ميزة التعرف على الصوت غير متاحة على جهازك. فعّل خدمة التعرف على الكلام من إعدادات الجهاز."
+            else if(ContextCompat.checkSelfPermission(context,Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) {
+                val intent=Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE,"ar-EG")
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS,1)
+                }
+                try { recognizer.startListening(intent); listening=true; status="استمع إليك الآن… اقرأ السورة." } catch(e:Exception){status="تعذر بدء الميكروفون."}
+            } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        },enabled=!listening,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))) {
+            Icon(Icons.Rounded.Mic,null);Spacer(Modifier.width(8.dp));Text(if(listening)"جاري الاستماع…" else "ابدأ التسميع")
+        }
+        if(listening) OutlinedButton(onClick={try{recognizer?.stopListening()}catch(_:Exception){};listening=false},modifier=Modifier.fillMaxWidth()){Text("إنهاء القراءة")}
+        Text(status,color=if(status.contains("تعذر")||status.contains("مشكلة")) Color(0xFFFF9B9B) else Soft,fontSize=13.sp,modifier=Modifier.padding(vertical=12.dp))
+        if(transcript.isNotBlank()) {
+            Text("النص الذي تعرّف عليه الجهاز",color=Gold,fontWeight=FontWeight.Bold)
+            Text(transcript,color=Ivory,fontSize=18.sp,modifier=Modifier.padding(vertical=8.dp))
+            score?.let { Text("مدى التشابه التقريبي: "+String.format("%.0f",it)+"%",color=if(it>=85) ChildGreen else ChildYellow,fontSize=20.sp,fontWeight=FontWeight.Bold) }
+            Text("راجع النص بنفسك مع المصحف؛ قد يخطئ التعرف الصوتي في الكلمات، ولا يتم تقييم أحكام التجويد أو المخارج.",color=Soft,fontSize=12.sp)
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("الخصوصية: خدمة التعرف على الكلام في جهازك قد تعالج الصوت عبر الإنترنت وفق إعداداتها.",color=Soft,fontSize=11.sp)
     }
 }

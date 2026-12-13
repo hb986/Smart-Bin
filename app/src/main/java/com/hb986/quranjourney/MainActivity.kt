@@ -377,7 +377,7 @@ private fun RecitationScreen(onBack:()->Unit) {
                 scope.launch {
                     try {
                         val data=getJson("surah/$n/quran-uthmani").getJSONObject("data")
-                        surahName=data.getString("name)
+                        surahName=data.getString("name")
                         val ayahs=data.getJSONArray("ayahs")
                         expected=(0 until ayahs.length()).joinToString(" "){ayahs.getJSONObject(it).getString("text")}
                         status="تم تحميل $surahName. ابدأ القراءة عند الاستعداد."

@@ -248,8 +248,7 @@ private fun QuranScreen(onBack:()->Unit, onTasmee:()->Unit = {}) {
     DisposableEffect(Unit){onDispose{player?.release();player=null}}
     LaunchedEffect(Unit) {
         try {
-            val data=getJson("surah").getJSONObject("data").let { it }
-            val arr=data.getJSONArray("data")
+            val arr=getJson("surah").getJSONArray("data")
             surahs=(0 until arr.length()).map{val o=arr.getJSONObject(it);Surah(o.getInt("number"),o.getString("name"),o.getString("englishName"),o.getInt("numberOfAyahs"))}
             loading=false
             surahs.firstOrNull{it.number==savedSurah}?.let{selected=it;showSurahList=false}

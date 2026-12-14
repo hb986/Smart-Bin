@@ -49,9 +49,6 @@ private val Navy = Color(0xFF101935)
 private val Gold = Color(0xFFD4AF37)
 private val Ivory = Color(0xFFF7F3E8)
 private val Soft = Color(0xFFAAA694)
-private val ChildBlue = Color(0xFF5BA99A)
-private val ChildGreen = Color(0xFF76C893)
-private val ChildYellow = Color(0xFFFFD166)
 
 data class Surah(val number:Int,val name:String,val english:String,val ayahs:Int)
 data class Ayah(val number:Int,val text:String,val numberInSurah:Int)
@@ -80,25 +77,56 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun QuranJourneyApp() {
-    var mode by remember { mutableStateOf("") }
     var page by remember { mutableStateOf("home") }
-    var dailyGoal by remember { mutableIntStateOf(4) }
-    var completed by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("quran_journey", Context.MODE_PRIVATE) }
     var completedStages by remember { mutableStateOf(prefs.getStringSet("completed_stages", emptySet())?.mapNotNull { it.toIntOrNull() }?.toSet() ?: emptySet()) }
     var selectedStage by remember { mutableStateOf(JourneyStages.first()) }
-    MaterialTheme(colorScheme = darkColorScheme(background=Night,surface=Navy,primary=Gold,onPrimary=Night,onBackground=Ivory,onSurface=Ivory)) {
+    MaterialTheme(colorScheme = darkColorScheme(
+        background=Color(0xFF071A17), surface=Color(0xFF102B26),
+        primary=Color(0xFFE2C47A), onPrimary=Color(0xFF10251F),
+        onBackground=Color(0xFFF4F0E5), onSurface=Color(0xFFF4F0E5)
+    )) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Surface(Modifier.fillMaxSize(),color=if(mode=="child") Color(0xFFF5F1E6) else Night) {
-                when {
-                    mode.isEmpty() -> WelcomeScreen({mode="child"},{mode="adult"})
-                    page=="quran" -> QuranScreen(onBack={page="home"})
-                    page=="tasmee" -> RecitationScreen(onBack={page=if(mode=="child") "lesson" else "home"}, initialSurah=selectedStage.surah, initialAyah=if(page=="tasmee") selectedStage.ayah else null, onPassed={completedStages=completedStages+selectedStage.id;prefs.edit().putStringSet("completed_stages",completedStages.map{it.toString()}.toSet()).apply();page="stageMap"})
-                    page=="stageMap" -> StageMapScreen(completedStages,{page="home"},{selectedStage=it;page="lesson"})
-                    page=="lesson" -> StageLessonScreen(selectedStage,completedStages.contains(selectedStage.id),{page="stageMap"},{page="tasmee"},{completedStages=completedStages+selectedStage.id;prefs.edit().putStringSet("completed_stages",completedStages.map{it.toString()}.toSet()).apply();page="stageMap"})
-                    mode=="child" -> ChildHome(dailyGoal,completed,completedStages.size,{dailyGoal=it},{completed=(completed+1).coerceAtMost(dailyGoal)},{mode="adult"},{page="quran"},{page="stageMap"})
-                    else -> AdultHome(completedStages.size,{mode="child"},{page="quran"},{page="tasmee"},{page="stageMap"})
+            Surface(Modifier.fillMaxSize(),color=Color(0xFF071A17)) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.weight(1f)) {
+                        when(page) {
+                            "quran" -> QuranScreen(onBack={page="home"})
+                            "tasmee" -> RecitationScreen(onBack={page="home"})
+                            "stageMap" -> StageMapScreen(completedStages,{page="home"},{selectedStage=it;page="lesson"})
+                            "lesson" -> StageLessonScreen(
+                                selectedStage, completedStages.contains(selectedStage.id),
+                                {page="stageMap"}, {page="tasmee"},
+                                {
+                                    completedStages=completedStages+selectedStage.id
+                                    prefs.edit().putStringSet("completed_stages",completedStages.map{it.toString()}.toSet()).apply()
+                                    page="stageMap"
+                                }
+                            )
+                            else -> AdultHome(completedStages.size,{page="quran"},{page="tasmee"},{page="stageMap"})
+                        }
+                    }
+                    if(page!="lesson") {
+                        NavigationBar(containerColor=Color(0xFF0D241F),contentColor=Color(0xFFE2C47A)) {
+                            listOf(
+                                Triple("home","الرئيسية",Icons.Rounded.Home),
+                                Triple("quran","المصحف",Icons.Rounded.MenuBook),
+                                Triple("tasmee","التسميع",Icons.Rounded.Mic),
+                                Triple("stageMap","الحفظ",Icons.Rounded.AutoStories)
+                            ).forEach { (route,label,icon) ->
+                                NavigationBarItem(
+                                    selected=page==route, onClick={page=route},
+                                    icon={Icon(icon,contentDescription=null)}, label={Text(label)},
+                                    colors=NavigationBarItemDefaults.colors(
+                                        selectedIconColor=Color(0xFFE2C47A),selectedTextColor=Color(0xFFE2C47A),
+                                        indicatorColor=Color(0xFF23483D),unselectedIconColor=Color(0xFF9BAFA6),
+                                        unselectedTextColor=Color(0xFF9BAFA6)
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -106,62 +134,7 @@ private fun QuranJourneyApp() {
 }
 
 @Composable
-private fun WelcomeScreen(onChild:()->Unit,onAdult:()->Unit) {
-    Column(Modifier.fillMaxSize().background(Night).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-        Box(Modifier.size(104.dp).background(Color(0xFF1C2945),CircleShape),contentAlignment=Alignment.Center) { Icon(Icons.Rounded.MenuBook,null,tint=Gold,modifier=Modifier.size(56.dp)) }
-        Spacer(Modifier.height(22.dp))
-        Text("رحلة القرآن",color=Ivory,fontSize=32.sp,fontWeight=FontWeight.Bold)
-        Text("خطوة صغيرة كل يوم… وأثر يبقى العمر كله",color=Soft,fontSize=14.sp,textAlign=TextAlign.Center)
-        Spacer(Modifier.height(42.dp))
-        ModeCard("أنا طفل","ابدأ مغامرة الحفظ واجمع نجوم الإنجاز",ChildBlue,Icons.Rounded.EmojiEvents,onChild)
-        Spacer(Modifier.height(16.dp))
-        ModeCard("أنا شخص بالغ","خطة هادئة للحفظ والمراجعة والمتابعة",Gold,Icons.Rounded.School,onAdult)
-    }
-}
-
-@Composable
-private fun ModeCard(title:String,subtitle:String,accent:Color,icon:androidx.compose.ui.graphics.vector.ImageVector,onClick:()->Unit) {
-    Card(Modifier.fillMaxWidth().clickable{onClick()},colors=CardDefaults.cardColors(containerColor=Navy),shape=RoundedCornerShape(22.dp)) {
-        Row(Modifier.fillMaxWidth().padding(20.dp),verticalAlignment=Alignment.CenterVertically) {
-            Icon(icon,null,tint=accent,modifier=Modifier.size(38.dp)); Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)){Text(title,color=Ivory,fontSize=20.sp,fontWeight=FontWeight.Bold);Text(subtitle,color=Soft,fontSize=12.sp)}
-            Icon(Icons.Rounded.ChevronLeft,null,tint=accent)
-        }
-    }
-}
-
-@Composable
-private fun ChildHome(goal:Int,completed:Int,stageCount:Int,onGoal:(Int)->Unit,onComplete:()->Unit,onAdult:()->Unit,onQuran:()->Unit,onTasmee:()->Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFFF0FAFF)).verticalScroll(rememberScrollState()).padding(18.dp)) {
-        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Column { Text("أهلًا يا بطل! ⭐",color=Color(0xFF173B32),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("جاهز نكمل رحلة القرآن؟",color=Color(0xFF70877C)) }
-            IconButton(onClick=onAdult){Icon(Icons.Rounded.Person,null,tint=ChildBlue)}
-        }
-        Spacer(Modifier.height(18.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF2C8176)),shape=RoundedCornerShape(24.dp)) {
-            Column(Modifier.fillMaxWidth().padding(20.dp)) {
-                Text("رحلتك مستمرة",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
-                Text("$completed / $goal آيات اليوم",color=ChildYellow,fontSize=24.sp,fontWeight=FontWeight.Bold)
-                LinearProgressIndicator(progress={completed.toFloat()/goal},modifier=Modifier.fillMaxWidth().height(9.dp),color=ChildYellow)
-            }
-        }
-        Spacer(Modifier.height(18.dp)); SectionTitle("هدف الحفظ اليومي",Color(0xFF17415A))
-        Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf(1,2,4,5).forEach{FilterChip(selected=goal==it,onClick={onGoal(it)},label={Text("$it آية")})}}
-        Button(onClick=onComplete,enabled=completed<goal,modifier=Modifier.fillMaxWidth().padding(top=10.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF2D8877))){Text("سجّل إنجاز آية")}
-        Spacer(Modifier.height(20.dp)); SectionTitle("المصحف",Color(0xFF17415A))
-        Card(Modifier.fillMaxWidth().clickable{onQuran()},colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){
-            Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.MenuBook,null,tint=ChildBlue,modifier=Modifier.size(32.dp));Spacer(Modifier.width(12.dp));Column{Text("افتح المصحف الشريف",color=Color(0xFF17384A),fontWeight=FontWeight.Bold);Text("114 سورة مع التلاوة",color=Color(0xFF6D8490),fontSize=12.sp)}}
-        }
-        Spacer(Modifier.height(20.dp))
-        Card(Modifier.fillMaxWidth().clickable{onTasmee()},colors=CardDefaults.cardColors(containerColor=Color(0xFF168A70)),shape=RoundedCornerShape(22.dp)){Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.Mic,null,tint=Color.White,modifier=Modifier.size(30.dp));Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text("جرّب التسميع",color=Color.White,fontWeight=FontWeight.Bold);Text("اسمع الآية وكررها بصوتك",color=Color.White.copy(alpha=.85f),fontSize=12.sp)}}}
-        Spacer(Modifier.height(20.dp));Card(Modifier.fillMaxWidth().clickable{onTasmee()},colors=CardDefaults.cardColors(containerColor=Color(0xFFFFF0D4)),shape=RoundedCornerShape(20.dp)){Column(Modifier.padding(17.dp)){Text("🏅 إنجازك في رحلة الحفظ",color=Color(0xFF81551D),fontWeight=FontWeight.Bold);Text("$stageCount من ${JourneyStages.size} مرحلة مكتملة",color=Color(0xFF81551D),fontSize=13.sp)}}
-        Button(onClick=onTasmee,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))){Text("ابدأ التسميع الصوتي")}
-        Text("الإنجاز اليومي في هذه النسخة يُحفظ أثناء الجلسة فقط.",color=Color(0xFF647987),fontSize=11.sp)
-    }
-}
-
-@Composable
-private fun AdultHome(stageCount:Int,onChild:()->Unit,onQuran:()->Unit,onTasmee:()->Unit,onStages:()->Unit) {
+private fun AdultHome(stageCount:Int,onQuran:()->Unit,onTasmee:()->Unit,onStages:()->Unit) {
     Column(Modifier.fillMaxSize().background(Color(0xFF071A17)).verticalScroll(rememberScrollState()).padding(horizontal=18.dp, vertical=16.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -174,7 +147,6 @@ private fun AdultHome(stageCount:Int,onChild:()->Unit,onQuran:()->Unit,onTasmee:
                     Text("رفيقك في التلاوة والحفظ",color=Color(0xFF9BAFA6),fontSize=11.sp)
                 }
             }
-            IconButton(onClick=onChild){Icon(Icons.Rounded.ChildCare,null,tint=Color(0xFFE2C47A))}
         }
         Spacer(Modifier.height(24.dp))
         Text("السلام عليك 🌿",color=Color(0xFFF4F0E5),fontSize=27.sp,fontWeight=FontWeight.Bold)
@@ -358,7 +330,7 @@ private fun QuranScreen(onBack:()->Unit) {
 }
 
 @Composable private fun StageCard(emoji:String,title:String,subtitle:String,accent:Color,status:String){
-    Card(Modifier.fillMaxWidth().padding(bottom=10.dp),colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){
+    Card(Modifier.fillMaxWidth().padding(bottom=10.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF153B32)),shape=RoundedCornerShape(18.dp)){
         Row(Modifier.padding(15.dp),verticalAlignment=Alignment.CenterVertically){Text(emoji,fontSize=29.sp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(title,color=Color(0xFF17384A),fontWeight=FontWeight.Bold);Text(subtitle,color=Color(0xFF6D8490),fontSize=12.sp)};Text(status,color=accent,fontSize=12.sp)}
     }
 }
@@ -489,7 +461,7 @@ private fun RecitationScreen(onBack:()->Unit,initialSurah:Int?=null,initialAyah:
                 }
                 try { recognizer.startListening(intent); listening=true; status="استمع إليك الآن… اقرأ السورة." } catch(e:Exception){status="تعذر بدء الميكروفون."}
             } else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-        },enabled=!listening,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))) {
+        },enabled=!listening,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF285447))) {
             Icon(Icons.Rounded.Mic,null);Spacer(Modifier.width(8.dp));Text(if(listening)"جاري الاستماع…" else "ابدأ التسميع")
         }
         if(listening) OutlinedButton(onClick={try{recognizer?.stopListening()}catch(_:Exception){};listening=false},modifier=Modifier.fillMaxWidth()){Text("إنهاء القراءة")}
@@ -497,7 +469,7 @@ private fun RecitationScreen(onBack:()->Unit,initialSurah:Int?=null,initialAyah:
         if(transcript.isNotBlank()) {
             Text("النص الذي تعرّف عليه الجهاز",color=Gold,fontWeight=FontWeight.Bold)
             Text(transcript,color=Ivory,fontSize=18.sp,modifier=Modifier.padding(vertical=8.dp))
-            score?.let { Text("مدى التشابه التقريبي: "+String.format("%.0f",it)+"%",color=if(it>=85) ChildGreen else ChildYellow,fontSize=20.sp,fontWeight=FontWeight.Bold) }
+            score?.let { Text("مدى التشابه التقريبي: "+String.format("%.0f",it)+"%",color=if(it>=85) Color(0xFF78C99A) else Color(0xFFE2C47A),fontSize=20.sp,fontWeight=FontWeight.Bold) }
             Text("راجع النص بنفسك مع المصحف؛ قد يخطئ التعرف الصوتي في الكلمات، ولا يتم تقييم أحكام التجويد أو المخارج.",color=Soft,fontSize=12.sp)
             if(initialAyah!=null) Button(onClick=onPassed,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))){Icon(Icons.Rounded.Star,null);Spacer(Modifier.width(8.dp));Text("اعتماد المرحلة وإكمالها")}
         }
@@ -569,21 +541,21 @@ private fun StageLessonScreen(stage:JourneyStage,done:Boolean,onBack:()->Unit,on
         catch(e:Exception){verse="تعذر تحميل الآية. تحقق من الإنترنت."}
         loading=false
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFEAF7F8)).verticalScroll(rememberScrollState()).padding(18.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF071A17)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFF23566B))}
-            Text("محطة "+stage.id,color=Color(0xFF17415A),fontSize=22.sp,fontWeight=FontWeight.Bold)
+            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFFE2C47A))}
+            Text("محطة "+stage.id,color=Color(0xFFF4F0E5),fontSize=22.sp,fontWeight=FontWeight.Bold)
         }
         Card(colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                 Text(stage.emoji,fontSize=42.sp)
                 Text(stage.title,color=Color(0xFF17415A),fontSize=23.sp,fontWeight=FontWeight.ExtraBold)
-                Text(stage.subtitle,color=Color(0xFF64818D),fontSize=12.sp)
+                Text(stage.subtitle,color=Color(0xFF9BAFA6),fontSize=12.sp)
                 Spacer(Modifier.height(20.dp))
                 if(loading) CircularProgressIndicator(color=Color(0xFF1E7180))
-                else Text(verse,color=Color(0xFF173B35),fontSize=27.sp,lineHeight=49.sp,textAlign=TextAlign.Center)
+                else Text(verse,color=Color(0xFFF4F0E5),fontSize=27.sp,lineHeight=49.sp,textAlign=TextAlign.Center)
                 Spacer(Modifier.height(14.dp))
-                Text("١. استمع للآية وكررها بهدوء\n٢. حاول حفظها دون النظر\n٣. اضغط التسميع واقرأها بصوتك",color=Color(0xFF58727B),fontSize=13.sp,lineHeight=24.sp)
+                Text("١. استمع للآية وكررها بهدوء\n٢. حاول حفظها دون النظر\n٣. اضغط التسميع واقرأها بصوتك",color=Color(0xFFC0D0C8),fontSize=13.sp,lineHeight=24.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
@@ -603,13 +575,13 @@ private fun StageLessonScreen(stage:JourneyStage,done:Boolean,onBack:()->Unit,on
                     }
                 } catch(e:Exception){status="تعذر تحميل التلاوة. تحقق من الإنترنت."}
             }
-        },enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF1E7180))) {
+        },enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFE2C47A))) {
             Icon(Icons.Rounded.Headphones,null);Spacer(Modifier.width(8.dp));Text("استمع للآية")
         }
         Button(onClick=onRecite,enabled=!loading,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))) {
             Icon(Icons.Rounded.Mic,null);Spacer(Modifier.width(8.dp));Text("سمّع الآية")
         }
-        if(done) Text("⭐ أحسنت! أنهيت هذه المرحلة.",color=Color(0xFF27845D),fontWeight=FontWeight.Bold,modifier=Modifier.padding(10.dp))
+        if(done) Text("⭐ أحسنت! أنهيت هذه المرحلة.",color=Color(0xFFE2C47A),fontWeight=FontWeight.Bold,modifier=Modifier.padding(10.dp))
         if(status.isNotBlank()) Text(status,color=Color(0xFF64818D),fontSize=12.sp,modifier=Modifier.padding(8.dp))
         OutlinedButton(onClick=onComplete,modifier=Modifier.fillMaxWidth(),enabled=!done){Text("أنهيت حفظ الآية وافتح المرحلة التالية")}
         Text("تأكد من مراجعة الآية من المصحف؛ إكمال المرحلة يعتمد على تأكيدك الشخصي وليس اختبارًا شرعيًا آليًا.",color=Color(0xFF64818D),fontSize=11.sp)

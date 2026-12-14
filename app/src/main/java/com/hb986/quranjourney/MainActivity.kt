@@ -49,7 +49,7 @@ private val Navy = Color(0xFF101935)
 private val Gold = Color(0xFFD4AF37)
 private val Ivory = Color(0xFFF7F3E8)
 private val Soft = Color(0xFFAAA694)
-private val ChildBlue = Color(0xFF42BDEB)
+private val ChildBlue = Color(0xFF5BA99A)
 private val ChildGreen = Color(0xFF76C893)
 private val ChildYellow = Color(0xFFFFD166)
 
@@ -90,7 +90,7 @@ private fun QuranJourneyApp() {
     var selectedStage by remember { mutableStateOf(JourneyStages.first()) }
     MaterialTheme(colorScheme = darkColorScheme(background=Night,surface=Navy,primary=Gold,onPrimary=Night,onBackground=Ivory,onSurface=Ivory)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            Surface(Modifier.fillMaxSize(),color=if(mode=="child") Color(0xFFF0FAFF) else Night) {
+            Surface(Modifier.fillMaxSize(),color=if(mode=="child") Color(0xFFF5F1E6) else Night) {
                 when {
                     mode.isEmpty() -> WelcomeScreen({mode="child"},{mode="adult"})
                     page=="quran" -> QuranScreen(onBack={page="home"})
@@ -134,11 +134,11 @@ private fun ModeCard(title:String,subtitle:String,accent:Color,icon:androidx.com
 private fun ChildHome(goal:Int,completed:Int,stageCount:Int,onGoal:(Int)->Unit,onComplete:()->Unit,onAdult:()->Unit,onQuran:()->Unit,onTasmee:()->Unit) {
     Column(Modifier.fillMaxSize().background(Color(0xFFF0FAFF)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
-            Column { Text("أهلًا يا بطل! ⭐",color=Color(0xFF17415A),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("جاهز نكمل رحلة القرآن؟",color=Color(0xFF557080)) }
+            Column { Text("أهلًا يا بطل! ⭐",color=Color(0xFF173B32),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("جاهز نكمل رحلة القرآن؟",color=Color(0xFF70877C)) }
             IconButton(onClick=onAdult){Icon(Icons.Rounded.Person,null,tint=ChildBlue)}
         }
         Spacer(Modifier.height(18.dp))
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF174C70)),shape=RoundedCornerShape(24.dp)) {
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF2C8176)),shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp)) {
                 Text("رحلتك مستمرة",color=Color.White,fontSize=21.sp,fontWeight=FontWeight.Bold)
                 Text("$completed / $goal آيات اليوم",color=ChildYellow,fontSize=24.sp,fontWeight=FontWeight.Bold)
@@ -147,7 +147,7 @@ private fun ChildHome(goal:Int,completed:Int,stageCount:Int,onGoal:(Int)->Unit,o
         }
         Spacer(Modifier.height(18.dp)); SectionTitle("هدف الحفظ اليومي",Color(0xFF17415A))
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){listOf(1,2,4,5).forEach{FilterChip(selected=goal==it,onClick={onGoal(it)},label={Text("$it آية")})}}
-        Button(onClick=onComplete,enabled=completed<goal,modifier=Modifier.fillMaxWidth().padding(top=10.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF168A70))){Text("سجّل إنجاز آية")}
+        Button(onClick=onComplete,enabled=completed<goal,modifier=Modifier.fillMaxWidth().padding(top=10.dp),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF2D8877))){Text("سجّل إنجاز آية")}
         Spacer(Modifier.height(20.dp)); SectionTitle("المصحف",Color(0xFF17415A))
         Card(Modifier.fillMaxWidth().clickable{onQuran()},colors=CardDefaults.cardColors(containerColor=Color.White),shape=RoundedCornerShape(18.dp)){
             Row(Modifier.padding(18.dp),verticalAlignment=Alignment.CenterVertically){Icon(Icons.Rounded.MenuBook,null,tint=ChildBlue,modifier=Modifier.size(32.dp));Spacer(Modifier.width(12.dp));Column{Text("افتح المصحف الشريف",color=Color(0xFF17384A),fontWeight=FontWeight.Bold);Text("114 سورة مع التلاوة",color=Color(0xFF6D8490),fontSize=12.sp)}}
@@ -509,40 +509,47 @@ private fun RecitationScreen(onBack:()->Unit,initialSurah:Int?=null,initialAyah:
 
 @Composable
 private fun StageMapScreen(completed:Set<Int>,onBack:()->Unit,onSelect:(JourneyStage)->Unit) {
-    Column(Modifier.fillMaxSize().background(Color(0xFFEAF7F8)).verticalScroll(rememberScrollState()).padding(16.dp)) {
+    Column(Modifier.fillMaxSize().background(Color(0xFF071A17)).verticalScroll(rememberScrollState()).padding(18.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
-            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFF23566B))}
-            Column(Modifier.weight(1f)){Text("طريق الحفظ",color=Color(0xFF17415A),fontSize=25.sp,fontWeight=FontWeight.ExtraBold);Text("كل محطة آية جديدة… وكل نجمة إنجاز",color=Color(0xFF64818D),fontSize=12.sp)}
-            Text("⭐ "+completed.size,color=Color(0xFF9A6B17),fontWeight=FontWeight.Bold)
+            IconButton(onClick=onBack){Icon(Icons.Rounded.ArrowForward,null,tint=Color(0xFFE2C47A))}
+            Column(Modifier.weight(1f)) {
+                Text("خريطة رحلة الحفظ",color=Color(0xFFF4F0E5),fontSize=24.sp,fontWeight=FontWeight.Bold)
+                Text("خطوة ثابتة كل يوم تقرّبك من هدفك",color=Color(0xFF9BAFA6),fontSize=12.sp)
+            }
+            Text("✦ ${completed.size}",color=Color(0xFFE2C47A),fontWeight=FontWeight.Bold)
         }
-        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF1E7180)),shape=RoundedCornerShape(24.dp)) {
+        Spacer(Modifier.height(14.dp))
+        Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF153B32)),shape=RoundedCornerShape(24.dp)) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                Text("رحلتك نحو الحفظ 🌈",color=Color.White,fontSize=20.sp,fontWeight=FontWeight.Bold)
-                Text("ابدأ من أول محطة. استمع للآية، احفظها، ثم سمّعها لفتح المحطة التالية.",color=Color.White.copy(alpha=.9f),fontSize=13.sp)
-                Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(progress={completed.size.toFloat()/JourneyStages.size},modifier=Modifier.fillMaxWidth().height(9.dp),color=Color(0xFFFFD166),trackColor=Color.White.copy(alpha=.25f))
-                Text(completed.size.toString()+" / "+JourneyStages.size+" مرحلة",color=Color.White,fontSize=12.sp)
+                Text("رحلتك مع القرآن",color=Color(0xFFE2C47A),fontSize=19.sp,fontWeight=FontWeight.Bold)
+                Text("كل محطة آية تتعلمها وتراجعها وتثبتها.",color=Color(0xFFF4F0E5),fontSize=13.sp)
+                Spacer(Modifier.height(14.dp))
+                LinearProgressIndicator(progress={completed.size.toFloat()/JourneyStages.size},modifier=Modifier.fillMaxWidth().height(8.dp),color=Color(0xFFE2C47A),trackColor=Color(0xFF31574D))
+                Spacer(Modifier.height(7.dp))
+                Text("${completed.size} من ${JourneyStages.size} مرحلة مكتملة",color=Color(0xFFB9C9C1),fontSize=11.sp)
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(20.dp))
         JourneyStages.forEachIndexed { index, stage ->
-            val unlocked = index==0 || completed.contains(JourneyStages[index-1].id)
-            val done = completed.contains(stage.id)
-            Row(Modifier.fillMaxWidth().padding(vertical=5.dp).padding(start=if(index%2==0) 8.dp else 68.dp,end=if(index%2==0) 68.dp else 8.dp),verticalAlignment=Alignment.CenterVertically) {
-                Card(Modifier.size(72.dp).clickable(enabled=unlocked){onSelect(stage)},colors=CardDefaults.cardColors(containerColor=if(done) Color(0xFFFFD166) else if(unlocked) stage.color else Color(0xFFCFD9DC)),shape=CircleShape) {
-                    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center){Text(if(done) "⭐" else if(unlocked) stage.emoji else "🔒",fontSize=27.sp)}
+            val unlocked=index==0 || completed.contains(JourneyStages[index-1].id)
+            val done=completed.contains(stage.id)
+            Row(Modifier.fillMaxWidth().padding(vertical=4.dp).padding(start=if(index%2==0) 4.dp else 52.dp,end=if(index%2==0) 52.dp else 4.dp),verticalAlignment=Alignment.CenterVertically) {
+                Card(Modifier.size(66.dp).clickable(enabled=unlocked){onSelect(stage)},colors=CardDefaults.cardColors(containerColor=if(done) Color(0xFFE2C47A) else if(unlocked) Color(0xFF1D4B40) else Color(0xFF183029)),shape=CircleShape,border=androidx.compose.foundation.BorderStroke(1.dp,if(unlocked) Color(0xFFE2C47A) else Color(0xFF426258))) {
+                    Box(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
+                        Text(if(done) "✓" else if(unlocked) stage.emoji else "🔒",color=if(done) Color(0xFF10251F) else Color(0xFFE2C47A),fontSize=if(done) 27.sp else 23.sp,fontWeight=FontWeight.Bold)
+                    }
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("المرحلة "+stage.id+": "+stage.title,color=Color(0xFF17415A),fontWeight=FontWeight.Bold)
-                    Text(stage.subtitle,color=Color(0xFF64818D),fontSize=11.sp)
-                    Text(if(done) "مكتملة" else if(unlocked) "اضغط للبدء" else "أكمل المرحلة السابقة أولًا",color=if(done) Color(0xFF27845D) else Color(0xFF78909A),fontSize=10.sp)
+                    Text(stage.title,color=Color(0xFFF4F0E5),fontWeight=FontWeight.Bold,fontSize=14.sp)
+                    Text(stage.subtitle,color=Color(0xFF9BAFA6),fontSize=11.sp)
+                    Text(if(done) "تم إكمال المرحلة" else if(unlocked) "اضغط لبدء الدرس" else "أكمل المحطة السابقة",color=if(done) Color(0xFFE2C47A) else Color(0xFF82988E),fontSize=10.sp)
                 }
             }
-            if(index<JourneyStages.lastIndex) Box(Modifier.padding(start=if(index%2==0) 40.dp else 100.dp).width(4.dp).height(17.dp).background(Color(0xFFB4D6D7),RoundedCornerShape(4.dp)))
+            if(index<JourneyStages.lastIndex) Box(Modifier.padding(start=if(index%2==0) 34.dp else 82.dp).width(2.dp).height(15.dp).background(Color(0xFF527A6D),RoundedCornerShape(2.dp)))
         }
         Spacer(Modifier.height(12.dp))
-        Text("المراحل الحالية تبدأ بالفاتحة ثم الإخلاص والفلق. يمكن إضافة بقية السور ومراحل أكثر لاحقًا.",color=Color(0xFF64818D),fontSize=11.sp)
+        Text("المراحل الحالية نموذج أولي يبدأ بالفاتحة والإخلاص والفلق. ستُضاف مراحل بقية القرآن تدريجيًا.",color=Color(0xFF9BAFA6),fontSize=11.sp,lineHeight=18.sp)
     }
 }
 
